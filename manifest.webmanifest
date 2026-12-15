@@ -34,16 +34,6 @@
   ],
   "shortcuts": [
     {
-      "name": "TWP Terminal",
-      "url": "./terminal.html",
-      "icons": [
-        {
-          "src": "icons/icon-192.png",
-          "sizes": "192x192"
-        }
-      ]
-    },
-    {
       "name": "Home screen widget",
       "url": "./widget.html",
       "icons": [
