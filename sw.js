@@ -1,6 +1,6 @@
 // Offline shell for the installed app. Prices and buy zones always come fresh from the network;
 // only this site's own files are cached, so the app still opens without a connection.
-const CACHE = "buy-zones-v2";
+const CACHE = "buy-zones-v3";
 const SHELL = ["./", "./index.html", "./widget.html", "./terminal.html", "./vendor/uPlot.iife.min.js", "./vendor/uPlot.min.css", "./manifest.webmanifest", "./icons/icon-192.png", "./icons/icon-512.png", "./icons/apple-touch-icon.png"];
 self.addEventListener("install", (e) => { e.waitUntil(caches.open(CACHE).then((c) => c.addAll(SHELL)).then(() => self.skipWaiting())); });
 self.addEventListener("activate", (e) => { e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim())); });

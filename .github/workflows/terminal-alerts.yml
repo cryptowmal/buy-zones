@@ -1,0 +1,35 @@
+name: Terminal alerts
+
+on:
+  schedule:
+    - cron: "*/30 * * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: terminal-alerts
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python scripts/alerts.py
+        env:
+          TELEGRAM_BOT_TOKEN: ${{ secrets.TELEGRAM_BOT_TOKEN }}
+          TELEGRAM_CHAT_ID: ${{ secrets.TELEGRAM_CHAT_ID }}
+      - name: Save alert state
+        run: |
+          git config user.name "twp-terminal-bot"
+          git config user.email "actions@users.noreply.github.com"
+          git add data/alerts.json data/alerts_state.json
+          if ! git diff --cached --quiet; then
+            git commit -m "Update alerts"
+            git pull --rebase -q origin main && git push
+          fi

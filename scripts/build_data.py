@@ -94,9 +94,49 @@ def macro():
                         "built": datetime.now(timezone.utc).isoformat(timespec="minutes")})
 
 
+ONCHAIN = [  # BGeometrics free plan: 10 requests/hour, 15/day, so keep this list at 10 or fewer
+    "realized-price", "sth-realized-price", "lth-realized-price", "mvrv-zscore", "nupl",
+    "asopr", "puell-multiple", "etf-flow-btc", "funding-rate",
+]
+
+
+def onchain():
+    path = os.path.join(OUT, "onchain.json")
+    try:
+        old = json.load(open(path))
+    except Exception:
+        old = {"series": {}}
+    series, got = old.get("series", {}), 0
+    for m in ONCHAIN:
+        try:
+            rows = json.loads(get(f"https://bitcoin-data.com/v1/{m}"))
+        except Exception as e:
+            print("skip", m, e, file=sys.stderr)
+            continue
+        pts = {}
+        for r in rows if isinstance(rows, list) else []:
+            d = r.get("d") or r.get("theDay")
+            val = next((v for k, v in r.items() if k not in ("d", "unixTs", "theDay")), None)
+            try:
+                pts[d[:10]] = round(float(val), 6)
+            except (TypeError, ValueError):
+                pass
+        if not pts:
+            continue
+        prev = dict(zip(series.get(m, {}).get("d", []), series.get(m, {}).get("v", [])))
+        prev.update(pts)  # keep history we already stored, add/refresh the new days
+        ds = sorted(prev)
+        series[m] = {"d": ds, "v": [prev[d] for d in ds]}
+        got += 1
+    if not got:
+        raise RuntimeError("no on-chain series fetched")
+    save("onchain.json", {"series": series, "source": "BGeometrics (bitcoin-data.com)",
+                          "built": datetime.now(timezone.utc).isoformat(timespec="minutes")})
+
+
 if __name__ == "__main__":
     ok = 0
-    for job in (history, macro):
+    for job in (history, macro, onchain):
         try:
             job(); ok += 1
         except Exception as e:
