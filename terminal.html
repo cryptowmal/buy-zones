@@ -1,0 +1,449 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>TWP Terminal</title>
+<meta name="description" content="The Trading Wealth Project terminal: Bitcoin risk model, market cycles, a watchlist scanner, US macro and DCA tools, with live prices.">
+<link rel="manifest" href="manifest.webmanifest"><meta name="theme-color" content="#04060E"><link rel="apple-touch-icon" href="icons/apple-touch-icon.png"><link rel="icon" type="image/png" href="icons/favicon-64.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&family=Geist+Mono:wght@500;600;700&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="vendor/uPlot.min.css">
+<style>
+:root{--bg:#04060E;--card:rgba(18,24,52,.55);--card-hi:rgba(40,52,105,.38);--edge:rgba(170,190,255,.16);--edge-hi:rgba(190,205,255,.34);--fg:#F6F8FF;--soft:#C3CBEA;--muted:#8F9AC4;--sky:#38BDF8;--indigo:#7C83FF;--fuchsia:#E26BFF;--mint:#2EF2A6;--coral:#FF5C7A;--gold:#FFC53D;--brand:linear-gradient(120deg,#3B82F6,#8B5CF6 55%,#E26BFF);--display:"Bricolage Grotesque",ui-sans-serif,system-ui,sans-serif;--body:"Plus Jakarta Sans",ui-sans-serif,system-ui,sans-serif;--mono:"Geist Mono",ui-monospace,Menlo,monospace;--r:22px;color-scheme:dark}
+*{box-sizing:border-box;min-width:0}html,body{background:var(--bg);color:var(--fg)}
+body{margin:0;font-family:var(--body);font-size:15px;line-height:1.5;min-height:100vh;overflow-x:clip;-webkit-font-smoothing:antialiased;padding-bottom:env(safe-area-inset-bottom,0px)}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:40;background:var(--bg)}
+.sky{position:fixed;inset:-25%;z-index:0;pointer-events:none;filter:blur(80px)}.sky i{position:absolute;border-radius:50%;opacity:.7}
+.sky i:nth-child(1){width:48vmax;height:48vmax;left:-4%;top:-12%;background:radial-gradient(circle,#1D4ED8 0,transparent 62%)}.sky i:nth-child(2){width:42vmax;height:42vmax;right:-6%;top:4%;background:radial-gradient(circle,#7C3AED 0,transparent 62%)}.sky i:nth-child(3){width:36vmax;height:36vmax;left:34%;bottom:-14%;background:radial-gradient(circle,#0891B2 0,transparent 64%)}
+.wrap{position:relative;z-index:1;max-width:1340px;margin:0 auto;padding:calc(18px + env(safe-area-inset-top,0px)) max(16px,env(safe-area-inset-right,0px)) 72px max(16px,env(safe-area-inset-left,0px));display:grid;gap:20px}
+.glass{background:linear-gradient(155deg,var(--card-hi),var(--card) 45%) padding-box,linear-gradient(150deg,rgba(255,255,255,.28),rgba(255,255,255,.05) 40%,rgba(160,140,255,.22)) border-box;border:1px solid transparent;border-radius:var(--r);backdrop-filter:blur(22px) saturate(160%);-webkit-backdrop-filter:blur(22px) saturate(160%);box-shadow:inset 0 1px 0 rgba(255,255,255,.10),0 24px 60px -34px rgba(0,0,0,.9)}
+a{color:inherit}button,select,input{font:inherit;color:inherit}:focus-visible{outline:2px solid var(--sky);outline-offset:3px;border-radius:12px}
+.mono{font-family:var(--mono);font-variant-numeric:tabular-nums}.up{color:var(--mint)}.dn{color:var(--coral)}.muted{color:var(--muted)}
+h2{font-family:var(--display);font-size:clamp(22px,2.6vw,30px);letter-spacing:-.02em;line-height:1.1;margin:0}
+h3{font-size:15px;margin:0;font-weight:800}
+.btn{display:inline-flex;align-items:center;gap:8px;padding:10px 15px;min-height:44px;border-radius:14px;border:1px solid var(--edge);background:rgba(255,255,255,.05);cursor:pointer;font-weight:700;font-size:13.5px;text-decoration:none}.btn:hover{border-color:var(--edge-hi);background:rgba(255,255,255,.09)}.btn.primary{background:var(--brand);border-color:transparent}
+.btn svg{width:16px;height:16px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style></head><body>
+<div class="sky" aria-hidden="true"><i></i><i></i><i></i></div>
+<main class="wrap">
+
+<style>
+.head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:16px}
+h1{font-family:var(--display);font-weight:800;font-size:clamp(34px,5.2vw,54px);letter-spacing:-.035em;line-height:1;margin:0}
+h1 span{background:var(--brand);-webkit-background-clip:text;background-clip:text;color:transparent}
+.sub{margin:10px 0 0;color:var(--soft);max-width:64ch}
+.actions{display:flex;flex-wrap:wrap;gap:8px;align-items:center}
+.live{display:inline-flex;align-items:center;gap:9px;padding:9px 14px;border-radius:999px;font-size:13px;color:var(--soft);font-weight:600}
+.dot{width:9px;height:9px;border-radius:50%;background:var(--muted)}.live.on .dot{background:var(--mint);box-shadow:0 0 0 4px rgba(46,242,166,.18)}
+.tabs{position:sticky;top:env(safe-area-inset-top,0px);z-index:20;display:flex;gap:6px;padding:6px;overflow-x:auto;scrollbar-width:none;border-radius:18px}
+.tabs::-webkit-scrollbar{display:none}
+.tabs a{flex:none;text-decoration:none;padding:10px 16px;min-height:44px;display:flex;align-items:center;border-radius:13px;font-weight:700;font-size:14px;color:var(--soft)}
+.tabs a[aria-current=page]{background:var(--brand);color:#fff}
+</style>
+<header class="head">
+  <div>
+    <h1>TWP <span>Terminal</span></h1>
+    <p class="sub">The Trading Wealth Project's market toolkit: where Bitcoin sits in its cycle, which coins are setting up, what the macro backdrop says, and tools to plan your buys.</p>
+  </div>
+  <div class="actions">
+    <span class="live glass" id="live" role="status"><span class="dot"></span><span id="liveText">Connecting…</span></span>
+    <a class="btn" href="./"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 10h18"/></svg>Buy zones</a>
+    <a class="btn primary" href="https://www.skool.com/tradingwealthproject" target="_blank" rel="noopener">Community</a>
+  </div>
+</header>
+<nav class="tabs glass" aria-label="Terminal sections">
+  <a href="#overview">Overview</a><a href="#cycles">Cycles</a><a href="#scanner">Scanner</a><a href="#macro">Macro</a><a href="#tools">Tools</a>
+</nav>
+
+<style>
+.view{display:grid;gap:20px}.view[hidden]{display:none}
+.grid{display:grid;gap:16px;grid-template-columns:repeat(auto-fit,minmax(min(100%,230px),1fr))}
+.card{padding:18px 20px;display:grid;gap:6px;align-content:start}
+.lab{font-size:13px;color:var(--muted);font-weight:600}
+.big{font-family:var(--mono);font-size:clamp(28px,3.4vw,38px);font-weight:700;line-height:1.05;letter-spacing:-.02em}
+.note{font-size:13px;color:var(--soft)}
+.hero{display:grid;gap:16px;grid-template-columns:minmax(0,1.15fr) minmax(0,1fr)}
+@media(max-width:880px){.hero{grid-template-columns:minmax(0,1fr)}}
+.riskcard{padding:22px;display:grid;gap:14px}
+.riskrow{display:flex;align-items:flex-end;gap:18px;flex-wrap:wrap}
+.riskval{font-family:var(--mono);font-size:clamp(56px,8vw,88px);font-weight:700;line-height:.9;letter-spacing:-.04em}
+.band{font-family:var(--display);font-size:24px;font-weight:800}
+.meter{position:relative;height:14px;border-radius:999px;background:linear-gradient(90deg,#38BDF8,#2EF2A6 25%,#FFC53D 50%,#FF8A3D 75%,#FF5C7A)}
+.meter i{position:absolute;top:-6px;width:4px;height:26px;border-radius:3px;background:#fff;box-shadow:0 0 0 3px rgba(4,6,14,.7);transform:translateX(-2px);left:0}
+.scale{display:flex;justify-content:space-between;font-size:12.5px;color:var(--muted)}
+.chartcard{padding:18px 18px 10px;display:grid;gap:10px}
+.chartcard header{display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:baseline}
+.chart{width:100%;min-height:200px}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:12.5px;color:var(--soft)}.legend b{display:inline-block;width:12px;height:3px;border-radius:2px;vertical-align:middle;margin-right:6px}
+.levels{display:grid;gap:0}.levels div{display:flex;justify-content:space-between;gap:12px;padding:10px 0;border-bottom:1px solid var(--edge);font-size:14px}.levels div:last-child{border:0}
+.levels span:last-child{font-family:var(--mono);font-weight:600;text-align:end}
+.u-legend{display:none}
+.u-axis{color:var(--muted)}
+.fg{display:flex;align-items:center;gap:14px}
+.fgnum{font-family:var(--mono);font-size:38px;font-weight:700;width:76px;height:76px;flex:none;display:grid;place-items:center;border-radius:50%;border:5px solid var(--gold)}
+.disc{font-size:13px;color:var(--muted);max-width:90ch}
+</style>
+<section class="view" id="v-overview" aria-label="Overview">
+  <div class="hero">
+    <div class="riskcard glass">
+      <div class="lab">TWP Bitcoin risk</div>
+      <div class="riskrow"><div class="riskval" id="riskVal">–</div><div><div class="band" id="riskBand">Loading</div><div class="note" id="riskNote">Computing from Bitcoin's full price history</div></div></div>
+      <div class="meter" role="img" aria-label="Risk meter from 0 to 1"><i id="riskPin"></i></div>
+      <div class="scale"><span>0 · accumulate</span><span>0.5</span><span>1 · distribute</span></div>
+      <p class="note">A price-based model on a 0 to 1 scale. It measures how stretched price is from its one-year average, adjusted for each cycle peaking lower than the last. Low readings have lined up with past cycle bottoms and high readings with tops. It describes the cycle; it does not time it.</p>
+    </div>
+    <div class="grid">
+      <div class="card glass"><div class="lab">Bitcoin</div><div class="big" id="btcPx">–</div><div class="note mono" id="btcChg">&nbsp;</div></div>
+      <div class="card glass"><div class="lab">Fear &amp; Greed</div><div class="fg"><div class="fgnum" id="fgNum">–</div><div><div class="band" id="fgLab" style="font-size:20px">–</div><div class="note" id="fgPrev">&nbsp;</div></div></div></div>
+      <div class="card glass"><div class="lab">BTC dominance</div><div class="big" id="dom">–</div><div class="note">Share of total crypto market cap</div></div>
+      <div class="card glass"><div class="lab">ETH / BTC</div><div class="big" id="ethbtc">–</div><div class="note" id="ethbtcNote">&nbsp;</div></div>
+    </div>
+  </div>
+  <div class="chartcard glass">
+    <header><h3>Bitcoin price coloured by risk</h3><div class="legend"><span><b style="background:#38BDF8"></b>Low risk</span><span><b style="background:#FFC53D"></b>Mid</span><span><b style="background:#FF5C7A"></b>High risk</span></div></header>
+    <div class="chart" id="cRiskPx"></div>
+    <div class="chart" id="cRisk" style="min-height:150px"></div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+    <div class="card glass"><h3>Key Bitcoin levels</h3><div class="levels" id="levels"></div></div>
+    <div class="card glass"><h3>Cycle position</h3><div class="levels" id="cyclePos"></div></div>
+  </div>
+</section>
+
+<style>
+.heat{overflow-x:auto}.heat table{border-collapse:separate;border-spacing:3px;font-family:var(--mono);font-size:12.5px;min-width:640px;width:100%}
+.heat th{font-weight:600;color:var(--muted);padding:4px;text-align:center}.heat td{padding:7px 4px;text-align:center;border-radius:6px;font-weight:600}
+.pill{display:inline-block;padding:3px 10px;border-radius:999px;font-size:12.5px;font-weight:700}
+</style>
+<section class="view" id="v-cycles" aria-label="Cycles" hidden>
+  <div class="chartcard glass">
+    <header><h3>Logarithmic regression bands</h3><span class="note" id="lrNote"></span></header>
+    <div class="legend"><span><b style="background:#fff"></b>Price</span><span><b style="background:#2EF2A6"></b>Fair value</span><span><b style="background:#38BDF8"></b>Lower bands</span><span><b style="background:#FF5C7A"></b>Upper bands</span></div>
+    <div class="chart" id="cLR" style="min-height:320px"></div>
+  </div>
+  <div class="chartcard glass">
+    <header><h3>Halving cycles compared</h3><span class="note">Price as a multiple of the halving-day price, by days since each halving</span></header>
+    <div class="legend"><span><b style="background:#7C83FF"></b>2016 cycle</span><span><b style="background:#38BDF8"></b>2020 cycle</span><span><b style="background:#FFC53D"></b>2024 cycle (now)</span></div>
+    <div class="chart" id="cCyc" style="min-height:300px"></div>
+  </div>
+  <div class="grid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr))">
+    <div class="card glass"><h3>Pi Cycle Top</h3><div class="levels" id="pi"></div><p class="note">Signals a top when the 111-day average crosses above twice the 350-day average. It caught the 2013, 2017 and April 2021 tops within days.</p></div>
+    <div class="card glass"><h3>Drawdown from all-time high</h3><div class="big" id="dd">–</div><p class="note" id="ddNote"></p></div>
+  </div>
+  <div class="card glass"><h3>Bitcoin monthly returns</h3><div class="heat" id="heat"></div><p class="note">Close to close, in %. Bottom rows show the average and the share of years each month closed green.</p></div>
+</section>
+
+<style>
+.tbl{overflow-x:auto}.tbl table{width:100%;border-collapse:collapse;font-size:14px;min-width:760px}
+.tbl th{text-align:end;font-size:12.5px;color:var(--muted);font-weight:700;padding:10px 10px;border-bottom:1px solid var(--edge);cursor:pointer;white-space:nowrap;user-select:none}
+.tbl th:first-child,.tbl td:first-child{text-align:start}
+.tbl td{text-align:end;padding:11px 10px;border-bottom:1px solid rgba(170,190,255,.08);font-family:var(--mono);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tbl td:first-child{font-family:var(--body);font-weight:800}
+.tbl tr:hover td{background:rgba(255,255,255,.03)}
+.chips{display:flex;gap:8px;flex-wrap:wrap}
+.chip{border:1px solid var(--edge);background:rgba(255,255,255,.04);border-radius:999px;padding:8px 14px;min-height:40px;cursor:pointer;font-weight:700;font-size:13px}.chip[aria-pressed=true]{background:var(--brand);border-color:transparent}
+</style>
+<section class="view" id="v-scanner" aria-label="Scanner" hidden>
+  <div class="card glass">
+    <header style="display:flex;justify-content:space-between;gap:12px;flex-wrap:wrap;align-items:center"><div><h2>Market scanner</h2><p class="note" id="scanNote" style="margin:6px 0 0">Loading daily candles…</p></div>
+      <div class="chips" id="scanFilter"><button class="chip" data-f="all" aria-pressed="true">All</button><button class="chip" data-f="zone">In buy zone</button><button class="chip" data-f="os">RSI oversold</button><button class="chip" data-f="ob">RSI overbought</button><button class="chip" data-f="up">Uptrend</button></div></header>
+    <div class="tbl"><table><thead><tr><th data-k="t">Coin</th><th data-k="px">Price</th><th data-k="d1">24h</th><th data-k="d7">7d</th><th data-k="d30">30d</th><th data-k="rsi">RSI daily</th><th data-k="trend">Trend</th><th data-k="d200">vs 200D</th><th data-k="zone">Buy zone</th></tr></thead><tbody id="scanBody"></tbody></table></div>
+    <p class="note">Trend counts how many of the 20, 50 and 200-day averages price is above (3 of 3 is a full uptrend). Buy zone shows where price sits against Mal's weekly zone: above it, inside it, or below it. Click a column to sort.</p>
+  </div>
+</section>
+
+<section class="view" id="v-macro" aria-label="Macro" hidden>
+  <div><h2>US macro backdrop</h2><p class="note" id="macroNote" style="margin:6px 0 0">Liquidity and rates drive risk assets. These are the series that move crypto most.</p></div>
+  <div class="grid" id="macroGrid" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr))"></div>
+</section>
+
+<style>
+.form{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.form label{display:grid;gap:5px;font-size:13px;color:var(--soft);font-weight:600}
+.form input,.form select{font-size:16px;padding:10px 12px;min-height:44px;border-radius:12px;border:1px solid var(--edge);background:rgba(4,6,14,.6)}
+.out{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr))}
+.out div{padding:12px 14px;border-radius:14px;background:rgba(255,255,255,.04);border:1px solid var(--edge)}
+.out b{display:block;font-family:var(--mono);font-size:20px}
+.out div>span{font-size:12.5px;color:var(--muted)}
+</style>
+<section class="view" id="v-tools" aria-label="Tools" hidden>
+  <div class="chartcard glass">
+    <header><div><h2>DCA simulator</h2><p class="note" style="margin:6px 0 0">See what steady buying would have done, or buy more when risk is low and less when it's high.</p></div></header>
+    <form class="form" id="dcaForm">
+      <label>Asset<select id="dAsset"><option value="btc">Bitcoin</option><option value="eth">Ethereum</option></select></label>
+      <label>Amount per buy ($)<input id="dAmt" type="number" inputmode="decimal" min="1" value="100"></label>
+      <label>Every<select id="dFreq"><option value="7">Week</option><option value="14">2 weeks</option><option value="30">Month</option></select></label>
+      <label>Start date<input id="dStart" type="date" value="2022-01-01"></label>
+      <label>Strategy<select id="dMode"><option value="flat">Same amount every time</option><option value="risk">Risk-weighted (BTC risk)</option></select></label>
+    </form>
+    <div class="out" id="dcaOut"></div>
+    <div class="legend"><span><b style="background:#8F9AC4"></b>Amount invested</span><span><b style="background:#2EF2A6"></b>Portfolio value</span></div>
+    <div class="chart" id="cDca" style="min-height:260px"></div>
+    <p class="note">Risk-weighted buys 3× the amount below 0.2 risk, 2× from 0.2 to 0.4, 1× from 0.4 to 0.6, half from 0.6 to 0.8, and nothing above 0.8.</p>
+  </div>
+  <div class="card glass">
+    <h2>Position size calculator</h2>
+    <p class="note">Size every trade from the amount you're willing to lose, not from a gut feel.</p>
+    <form class="form" id="psForm">
+      <label>Account size ($)<input id="pAcc" type="number" inputmode="decimal" value="10000"></label>
+      <label>Risk per trade (%)<input id="pRisk" type="number" inputmode="decimal" step="0.1" value="1"></label>
+      <label>Entry price<input id="pEntry" type="number" inputmode="decimal" step="any" value="42000"></label>
+      <label>Stop loss<input id="pStop" type="number" inputmode="decimal" step="any" value="39500"></label>
+      <label>Take profit (optional)<input id="pTp" type="number" inputmode="decimal" step="any" value="48000"></label>
+    </form>
+    <div class="out" id="psOut"></div>
+  </div>
+</section>
+
+<footer class="disc" id="foot">Prices from Crypto.com, refreshed every 30 seconds. Price history from Coin Metrics, sentiment from Alternative.me, dominance from CoinGecko, macro from FRED. Models are educational tools built by The Trading Wealth Project and are not financial advice.</footer>
+</main>
+
+<script src="vendor/uPlot.iife.min.js"></script>
+<script>
+{
+const $ = (id) => document.getElementById(id);
+const DAY = 864e5, GEN = Date.UTC(2009, 0, 3);
+const HALVINGS = ["2012-11-28", "2016-07-09", "2020-05-11", "2024-04-20"].map((s) => Date.parse(s));
+const NEXT_HALVING = Date.parse("2028-04-15");
+// Risk model envelope, fitted on the 2013, 2017 and 2021 cycle tops and the 2015, 2018 and 2022 bottoms
+const RU = [10.807087560594264, -1.1240407705986637], RL = [-3.39413996301907, 0.30083723474629065], RN = 374;
+const MAJORS = ["BTC", "ETH", "SOL", "XRP", "BNB", "DOGE", "ADA", "LINK", "AVAX", "SUI", "HYPE", "LTC"];
+const SHEET = "https://docs.google.com/spreadsheets/d/16ZyC_ub-WWFwk-dv0nY3otlvwnrMf86Xb5Hun_eFRkY/gviz/tq?tqx=out:csv&sheet=Watchlist&range=A3:AL300&headers=0";
+const CDC = "https://api.crypto.com/exchange/v1/public/";
+
+const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({"&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"}[c]));
+const fmt = (v, d) => { if (v == null || !isFinite(v)) return "–"; const a = Math.abs(v); const dp = d ?? (a >= 1000 ? 0 : a >= 1 ? 2 : a >= 0.01 ? 4 : 6); return v.toLocaleString("en-US", {minimumFractionDigits: dp, maximumFractionDigits: dp}); };
+const usd = (v, d) => (v == null || !isFinite(v)) ? "–" : (v < 0 ? "-$" : "$") + fmt(Math.abs(v), d);
+const pct = (v, d = 1) => (v == null || !isFinite(v)) ? "–" : (v > 0 ? "+" : "") + v.toFixed(d) + "%";
+const cls = (v) => v > 0 ? "up" : v < 0 ? "dn" : "";
+const ymd = (t) => new Date(t).toISOString().slice(0, 10);
+const getJSON = async (u) => { const r = await fetch(u, {cache: "no-store"}); if (!r.ok) throw new Error(r.status); return r.json(); };
+const sma = (a, n) => { const o = new Array(a.length).fill(null); let s = 0; for (let i = 0; i < a.length; i++) { s += a[i]; if (i >= n) s -= a[i - n]; if (i >= n - 1) o[i] = s / n; } return o; };
+const rsi = (c, n = 14) => { if (c.length <= n) return null; let g = 0, l = 0; for (let i = 1; i <= n; i++) { const d = c[i] - c[i - 1]; d > 0 ? g += d : l -= d; } g /= n; l /= n; for (let i = n + 1; i < c.length; i++) { const d = c[i] - c[i - 1]; g = (g * (n - 1) + Math.max(d, 0)) / n; l = (l * (n - 1) + Math.max(-d, 0)) / n; } return l === 0 ? 100 : 100 - 100 / (1 + g / l); };
+const STOPS = [[0, [56, 189, 248]], [.25, [46, 242, 166]], [.5, [255, 197, 61]], [.75, [255, 138, 61]], [1, [255, 92, 122]]];
+const riskColor = (r) => { r = Math.max(0, Math.min(1, r)); for (let i = 1; i < STOPS.length; i++) if (r <= STOPS[i][0]) { const [a, ca] = STOPS[i - 1], [b, cb] = STOPS[i]; const k = (r - a) / (b - a); return `rgb(${ca.map((x, j) => Math.round(x + (cb[j] - x) * k)).join(",")})`; } return "rgb(255,92,122)"; };
+const bandOf = (r) => r < .2 ? ["Accumulate", "Historically the best zone to build positions"] : r < .4 ? ["Lean in", "Below-average risk, steady buying zone"] : r < .6 ? ["Neutral", "Mid-cycle, no strong edge either way"] : r < .8 ? ["Caution", "Stretched above trend, slow down buying"] : ["Distribute", "Historically the zone to take profit"];
+
+/* ---------- live status ---------- */
+let lastLive = 0;
+const setLive = () => { const el = $("live"), on = Date.now() - lastLive < 90000; el.classList.toggle("on", on); $("liveText").textContent = lastLive ? (on ? "Live · " + new Date(lastLive).toLocaleTimeString([], {hour: "2-digit", minute: "2-digit"}) : "Reconnecting…") : "Connecting…"; };
+setInterval(setLive, 5000);
+
+/* ---------- charts ---------- */
+const AX = {stroke: "#8F9AC4", grid: {stroke: "rgba(170,190,255,.08)", width: 1}, ticks: {stroke: "rgba(170,190,255,.12)", width: 1}, font: "12px Geist Mono, monospace"};
+const charts = [];
+function mkChart(el, opts, data) {
+  const box = $(el); box.innerHTML = "";
+  const h = parseInt(getComputedStyle(box).minHeight) || 240;
+  const u = new uPlot(Object.assign({width: box.clientWidth || 600, height: h, legend: {show: false}, cursor: {drag: {x: true, y: false}}}, opts), data, box);
+  charts.push([u, box]); return u;
+}
+const chartRO = new ResizeObserver(() => charts.forEach(([u, b]) => { if (b.clientWidth && Math.abs(u.width - b.clientWidth) > 2) u.setSize({width: b.clientWidth, height: u.height}); }));
+const yearAxis = Object.assign({}, AX, {values: (u, v) => v.map((t) => new Date(t * 1000).getUTCFullYear())});
+const mant = (x) => x / Math.pow(10, Math.floor(Math.log10(x) + 1e-9));
+const keepLog = (ms) => (u, sp) => sp.map((x) => x != null && x > 0 && ms.some((m) => Math.abs(mant(x) - m) < 1e-6) ? x : null);
+const logPrice = Object.assign({}, AX, {size: 64, filter: keepLog([1]), grid: Object.assign({}, AX.grid, {filter: keepLog([1])}), ticks: Object.assign({}, AX.ticks, {filter: keepLog([1])}), values: (u, v) => v.map((x) => x == null ? "" : x >= 1e6 ? "$" + x / 1e6 + "M" : x >= 1000 ? "$" + x / 1000 + "k" : "$" + x)});
+// tooltip line under each chart
+function tip(u, el, fn) { const t = document.createElement("div"); t.className = "note mono"; t.style.minHeight = "20px"; $(el).appendChild(t); u.hooks.setCursor = [(u) => { const i = u.cursor.idx; t.textContent = i == null ? "" : fn(i); }]; }
+
+/* ---------- data ---------- */
+const S = {btc: null, eth: null, risk: [], live: {}, fng: null};
+function series(h) { const t0 = Date.parse(h.start); return {t: h.c.map((_, i) => t0 + i * DAY), c: h.c.slice()}; }
+async function candles(pair, tf = "1D", count = 300) {
+  const j = await getJSON(`${CDC}get-candlestick?instrument_name=${pair}&timeframe=${tf}&count=${count}`);
+  const d = (j.result?.data || []).map((k) => ({t: +k.t, o: +k.o, h: +k.h, l: +k.l, c: +k.c})).filter((k) => isFinite(k.c)).sort((a, b) => a.t - b.t);
+  return d;
+}
+function merge(s, cs) { // top up the daily history with exchange candles
+  if (!cs.length) return s;
+  const last = s.t[s.t.length - 1];
+  cs.forEach((k) => { const day = Math.floor(k.t / DAY) * DAY; if (day > last) { while (s.t[s.t.length - 1] + DAY < day) { s.t.push(s.t[s.t.length - 1] + DAY); s.c.push(s.c[s.c.length - 1]); } s.t.push(day); s.c.push(k.c); } else { const i = Math.round((day - s.t[0]) / DAY); if (i >= 0 && i < s.c.length && day > last - 400 * DAY) s.c[i] = k.c; } });
+  return s;
+}
+function computeRisk(s) {
+  const m = sma(s.c, RN);
+  return s.c.map((c, i) => { if (!m[i]) return null; const x = Math.log((s.t[i] - GEN) / DAY); const u = RU[0] + RU[1] * x, l = RL[0] + RL[1] * x; return (Math.log(c / m[i]) - l) / (u - l); });
+}
+
+/* ---------- overview ---------- */
+function drawOverview() {
+  const s = S.btc, r = S.risk, n = s.c.length - 1, now = r[n];
+  const rc = Math.max(0, Math.min(1, now));
+  $("riskVal").textContent = rc.toFixed(2); $("riskVal").style.color = riskColor(rc);
+  const [b, note] = bandOf(rc); $("riskBand").textContent = b; $("riskNote").textContent = note;
+  $("riskPin").style.left = (rc * 100) + "%";
+  // price coloured by risk, from 2012
+  const from = s.t.findIndex((t) => t >= Date.UTC(2012, 0, 1));
+  const step = Math.max(1, Math.round((n - from) / 1800));
+  const xs = [], ys = [], rs = [];
+  for (let i = from; i <= n; i += step) { xs.push(s.t[i] / 1000); ys.push(s.c[i]); rs.push(r[i]); }
+  if (xs[xs.length - 1] !== s.t[n] / 1000) { xs.push(s.t[n] / 1000); ys.push(s.c[n]); rs.push(r[n]); }
+  const sync = {key: "risk"};
+  const u1 = mkChart("cRiskPx", {height: 300, cursor: {sync, drag: {x: true, y: false}}, scales: {y: {distr: 3}}, axes: [yearAxis, logPrice],
+    series: [{}, {stroke: "rgba(255,255,255,.18)", width: 1, points: {show: false}}],
+    hooks: {draw: [(u) => { const ctx = u.ctx, mn = u.scales.x.min, mx = u.scales.x.max; ctx.save(); const rad = 1.6 * devicePixelRatio;
+      for (let i = 0; i < xs.length; i++) { if (xs[i] < mn || xs[i] > mx) continue; const x = u.valToPos(xs[i], "x", true), y = u.valToPos(ys[i], "y", true); ctx.fillStyle = riskColor(rs[i] ?? .5); ctx.beginPath(); ctx.arc(x, y, rad, 0, 7); ctx.fill(); } ctx.restore(); }]}}, [xs, ys]);
+  tip(u1, "cRiskPx", (i) => `${ymd(xs[i] * 1000)} · ${usd(ys[i])} · risk ${rs[i] == null ? "–" : rs[i].toFixed(2)}`);
+  const u2 = mkChart("cRisk", {height: 150, cursor: {sync, drag: {x: true, y: false}}, scales: {y: {range: [-.1, 1.1]}}, axes: [yearAxis, Object.assign({}, AX, {size: 64, splits: () => [0, .2, .4, .6, .8, 1]})],
+    series: [{}, {stroke: (u) => { const g = u.ctx.createLinearGradient(0, u.valToPos(0, "y", true), 0, u.valToPos(1, "y", true)); STOPS.forEach(([k, c]) => g.addColorStop(k, `rgb(${c})`)); return g; }, width: 1.6, points: {show: false}}]}, [xs, rs]);
+  u1.hooks.setSelect = [(u) => { const mn = u.posToVal(u.select.left, "x"), mx = u.posToVal(u.select.left + u.select.width, "x"); u2.setScale("x", {min: mn, max: mx}); }];
+  // key levels
+  const c = s.c, px = c[n], m200 = sma(c, 200)[n], w200 = sma(c.filter((_, i) => (n - i) % 7 === 0), 200).pop();
+  const lr = logReg(s), fair = Math.pow(10, lr.a + lr.b * Math.log((s.t[n] - GEN) / DAY));
+  const ath = Math.max(...c), athI = c.lastIndexOf(ath);
+  const rows = [["200-week moving average", usd(w200), px / w200], ["200-day moving average", usd(m200), px / m200], ["Mayer multiple (price ÷ 200D)", (px / m200).toFixed(2)], ["Log regression fair value", usd(fair), px / fair], ["1-year average (risk anchor)", usd(sma(c, RN)[n]), px / sma(c, RN)[n]], ["All-time high", usd(ath) + " · " + ymd(s.t[athI])]];
+  $("levels").innerHTML = rows.map(([k, v, rel]) => `<div><span>${k}</span><span>${v}${rel ? ` <span class="${cls(rel - 1)}">${pct((rel - 1) * 100, 0)}</span>` : ""}</span></div>`).join("");
+  const lastH = HALVINGS[HALVINGS.length - 1], dsh = Math.floor((Date.now() - lastH) / DAY);
+  $("cyclePos").innerHTML = [["Days since the April 2024 halving", fmt(dsh, 0)], ["Days to next halving (est. Apr 2028)", fmt(Math.ceil((NEXT_HALVING - Date.now()) / DAY), 0)], ["Past cycle tops came", "≈ 520–550 days after halving"], ["Past bear-market lows came", "≈ 890–940 days after halving"], ["Where that puts us", dsh < 520 ? "Before the typical top window" : dsh < 890 ? "Past the top window, inside the typical bear phase" : dsh < 1000 ? "Inside the typical bottoming window" : "Past the typical bottoming window"]].map(([k, v]) => `<div><span>${k}</span><span>${esc(v)}</span></div>`).join("");
+}
+function logReg(s) {
+  if (s._lr) return s._lr; let sx = 0, sy = 0, sxx = 0, sxy = 0, k = 0;
+  for (let i = 0; i < s.c.length; i++) { const x = Math.log((s.t[i] - GEN) / DAY), y = Math.log10(s.c[i]); sx += x; sy += y; sxx += x * x; sxy += x * y; k++; }
+  const b = (k * sxy - sx * sy) / (k * sxx - sx * sx), a = (sy - b * sx) / k; let ss = 0;
+  for (let i = 0; i < s.c.length; i++) { const e = Math.log10(s.c[i]) - (a + b * Math.log((s.t[i] - GEN) / DAY)); ss += e * e; }
+  return (s._lr = {a, b, sd: Math.sqrt(ss / k)});
+}
+
+/* ---------- cycles ---------- */
+function drawCycles() {
+  const s = S.btc, n = s.c.length - 1, lr = logReg(s);
+  const end = Date.UTC(2029, 0, 1), xs = [], p = [], bands = [[], [], [], [], []], K = [-2, -1, 0, 1, 2];
+  for (let t = s.t[0]; t <= end; t += 3 * DAY) { const i = Math.round((t - s.t[0]) / DAY); xs.push(t / 1000); p.push(i <= n ? s.c[i] : null); const f = lr.a + lr.b * Math.log((t - GEN) / DAY); K.forEach((k, j) => bands[j].push(Math.pow(10, f + k * lr.sd))); }
+  const fair = Math.pow(10, lr.a + lr.b * Math.log((s.t[n] - GEN) / DAY)), z = (Math.log10(s.c[n]) - Math.log10(fair)) / lr.sd;
+  $("lrNote").textContent = `Price is ${z >= 0 ? "+" : ""}${z.toFixed(2)}σ from fair value (${usd(fair)})`;
+  const cols = ["#38BDF8", "rgba(56,189,248,.6)", "#2EF2A6", "rgba(255,92,122,.6)", "#FF5C7A"];
+  const u = mkChart("cLR", {height: 340, scales: {y: {distr: 3}}, axes: [yearAxis, logPrice], series: [{}, {stroke: "#fff", width: 1.4, points: {show: false}}, ...bands.map((_, j) => ({stroke: cols[j], width: j === 2 ? 1.6 : 1, dash: j === 2 ? [] : [5, 5], points: {show: false}}))]}, [xs, p, ...bands]);
+  tip(u, "cLR", (i) => `${ymd(xs[i] * 1000)} · price ${usd(p[i])} · fair ${usd(bands[2][i])} · −1σ ${usd(bands[1][i])} · +1σ ${usd(bands[3][i])}`);
+  // halving cycles
+  const H = HALVINGS.slice(1), L = 1460, cx = [], cy = H.map(() => []);
+  for (let d = 0; d <= L; d += 2) cx.push(d);
+  H.forEach((h, j) => { const i0 = Math.round((h - s.t[0]) / DAY), base = s.c[i0]; cx.forEach((d) => { const i = i0 + d; cy[j].push(i <= n ? s.c[i] / base : null); }); });
+  const u2 = mkChart("cCyc", {height: 300, scales: {x: {time: false}, y: {distr: 3}}, axes: [Object.assign({}, AX, {values: (u, v) => v.map((d) => d + "d")}), Object.assign({}, AX, {size: 56, filter: keepLog([1, 2, 5]), grid: Object.assign({}, AX.grid, {filter: keepLog([1, 2, 5])}), ticks: Object.assign({}, AX.ticks, {filter: keepLog([1, 2, 5])}), values: (u, v) => v.map((x) => x == null ? "" : x + "×")})], series: [{}, ...["#7C83FF", "#38BDF8", "#FFC53D"].map((c, j) => ({stroke: c, width: j === 2 ? 2.2 : 1.4, points: {show: false}}))]}, [cx, ...cy]);
+  tip(u2, "cCyc", (i) => `Day ${cx[i]} · 2016: ${cy[0][i] ? cy[0][i].toFixed(2) + "×" : "–"} · 2020: ${cy[1][i] ? cy[1][i].toFixed(2) + "×" : "–"} · 2024: ${cy[2][i] ? cy[2][i].toFixed(2) + "×" : "–"}`);
+  // pi cycle
+  const m111 = sma(s.c, 111)[n], m350 = sma(s.c, 350)[n] * 2, ratio = m111 / m350;
+  $("pi").innerHTML = [["111-day average", usd(m111)], ["2 × 350-day average", usd(m350)], ["Ratio (top signal at 1.00)", ratio.toFixed(2)], ["Status", ratio >= 1 ? "Top signal active" : ratio > .9 ? "Approaching a cross" : "No top signal"]].map(([k, v]) => `<div><span>${k}</span><span>${v}</span></div>`).join("");
+  // drawdown
+  const ath = Math.max(...s.c), dd = (s.c[n] / ath - 1) * 100;
+  $("dd").textContent = pct(dd); $("dd").className = "big dn";
+  $("ddNote").textContent = `From the ${usd(ath)} high on ${ymd(s.t[s.c.lastIndexOf(ath)])}. Past bear markets bottomed 77% to 86% down from the high; each cycle's drop has been shallower than the last.`;
+  // monthly heatmap
+  const me = {}; s.t.forEach((t, i) => { const d = new Date(t); me[d.getUTCFullYear() * 12 + d.getUTCMonth()] = s.c[i]; });
+  const yrs = []; for (let y = 2013; y <= new Date(s.t[n]).getUTCFullYear(); y++) yrs.push(y);
+  const M = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"], col = M.map(() => []);
+  const cell = (v) => { if (v == null) return "<td></td>"; const a = Math.min(1, Math.abs(v) / 40); return `<td style="background:${v >= 0 ? `rgba(46,242,166,${.12 + a * .55})` : `rgba(255,92,122,${.12 + a * .55})`}">${Math.round(v) || 0}</td>`; };
+  const body = yrs.map((y) => `<tr><th>${y}</th>${M.map((_, m) => { const k = y * 12 + m, a = me[k - 1], b = me[k]; const v = a && b ? (b / a - 1) * 100 : null; if (v != null) col[m].push(v); return cell(v); }).join("")}</tr>`).reverse().join("");
+  const avg = col.map((a) => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null), win = col.map((a) => a.length ? Math.round(a.filter((x) => x > 0).length / a.length * 100) : null);
+  $("heat").innerHTML = `<table><thead><tr><th></th>${M.map((m) => `<th>${m}</th>`).join("")}</tr></thead><tbody>${body}<tr><th>Avg</th>${avg.map(cell).join("")}</tr><tr><th>Green</th>${win.map((w) => `<td style="color:var(--soft)">${w == null ? "" : w + "%"}</td>`).join("")}</tr></tbody></table>`;
+}
+
+/* ---------- scanner ---------- */
+const csv = (text) => { const rows = []; let row = [], f = "", q = false; for (let i = 0; i < text.length; i++) { const ch = text[i]; if (q) { if (ch === '"') { if (text[i + 1] === '"') { f += '"'; i++; } else q = false; } else f += ch; } else if (ch === '"') q = true; else if (ch === ",") { row.push(f); f = ""; } else if (ch === "\n") { row.push(f); rows.push(row); row = []; f = ""; } else if (ch !== "\r") f += ch; } if (f || row.length) { row.push(f); rows.push(row); } return rows; };
+const num = (x) => { const v = parseFloat(String(x ?? "").replace(/[$,\s]/g, "")); return isFinite(v) ? v : null; };
+let scan = [], sortK = "d1", sortDir = -1, filt = "all";
+async function loadScanner() {
+  let coins = MAJORS.map((t) => ({t, pair: t + "_USD"}));
+  try { const rows = csv(await (await fetch(SHEET + "&t=" + Date.now(), {cache: "no-store"})).text()); const hi = rows.findIndex((x) => x[0] === "Ticker");
+    if (hi >= 0) rows.slice(hi + 1).filter((x) => x[0] && x[0].trim()).forEach((x) => { const t = x[0].trim().toUpperCase(), pair = ((x[37] || "").trim() || t + "_USD").toUpperCase(); const o = coins.find((c) => c.t === t) || (coins.push({t, pair}), coins[coins.length - 1]); o.pair = pair; o.top = num(x[7]); o.bot = num(x[8]); o.wl = true; }); } catch (e) {}
+  scan = coins.map((c) => ({...c}));
+  $("scanNote").textContent = `Scanning ${scan.length} coins: the majors plus Mal's watchlist.`;
+  let i = 0; const work = async () => { while (i < scan.length) { const c = scan[i++]; try { const k = await candles(c.pair); if (k.length < 30) continue; const cl = k.map((x) => x.c), n = cl.length - 1; c.px = S.live[c.pair]?.last ?? cl[n]; const ref = (d) => cl[n - d] ? (c.px / cl[n - d] - 1) * 100 : null; c.d7 = ref(7); c.d30 = ref(30); c.d1 = S.live[c.pair]?.change != null ? S.live[c.pair].change * 100 : ref(1); c.rsi = rsi(cl); const ma = [20, 50, 200].map((p) => sma(cl, p)[n]); c.trend = ma.filter((m) => m && c.px > m).length; c.maN = ma.filter(Boolean).length; c.d200 = ma[2] ? (c.px / ma[2] - 1) * 100 : null; if (c.top && c.bot) c.zone = c.px > c.top ? (c.px / c.top - 1) * 100 : c.px < c.bot ? -100 - (1 - c.px / c.bot) * 100 : -50; c.ok = true; } catch (e) {} drawScan(); } };
+  await Promise.all([work(), work(), work(), work()]);
+  const ok = scan.filter((c) => c.ok).length; $("scanNote").textContent = `${ok} coins scanned from daily Crypto.com candles. Prices update live.`;
+}
+function zoneTxt(c) { if (!c.top || !c.bot || c.px == null) return "<span class='muted'>–</span>"; if (c.px > c.top) return `<span class="muted">${pct((c.px / c.top - 1) * 100, 0)} above</span>`; if (c.px < c.bot) return `<span class="pill" style="background:rgba(255,92,122,.16);color:var(--coral)">Below zone</span>`; const depth = Math.round((c.top - c.px) / (c.top - c.bot) * 100); return `<span class="pill" style="background:rgba(46,242,166,.14);color:var(--mint)">In zone · ${depth}% deep</span>`; }
+function drawScan() {
+  const rows = scan.filter((c) => c.ok).filter((c) => filt === "all" || (filt === "zone" && c.top && c.px <= c.top && c.px >= c.bot) || (filt === "os" && c.rsi < 32) || (filt === "ob" && c.rsi > 70) || (filt === "up" && c.trend === 3));
+  rows.sort((a, b) => { const x = a[sortK], y = b[sortK]; if (sortK === "t") return sortDir * String(x).localeCompare(y); return sortDir * ((x ?? -1e9) - (y ?? -1e9)); });
+  $("scanBody").innerHTML = rows.map((c) => `<tr><td>${esc(c.t)}${c.wl ? ` <span class="pill" style="background:rgba(124,131,255,.18);color:#B9BDFF;font-size:11px">watchlist</span>` : ""}</td><td>${usd(c.px)}</td><td class="${cls(c.d1)}">${pct(c.d1)}</td><td class="${cls(c.d7)}">${pct(c.d7)}</td><td class="${cls(c.d30)}">${pct(c.d30)}</td><td style="color:${c.rsi < 32 ? "var(--mint)" : c.rsi > 70 ? "var(--coral)" : "inherit"}">${c.rsi == null ? "–" : c.rsi.toFixed(0)}</td><td>${"●".repeat(c.trend)}<span class="muted">${"○".repeat(Math.max(0, (c.maN || 3) - c.trend))}</span></td><td class="${cls(c.d200)}">${pct(c.d200, 0)}</td><td>${zoneTxt(c)}</td></tr>`).join("") || `<tr><td colspan="9" class="muted">No coins match this filter right now.</td></tr>`;
+}
+document.querySelector(".tbl thead").addEventListener("click", (e) => { const k = e.target.closest("th")?.dataset.k; if (!k) return; sortDir = sortK === k ? -sortDir : (k === "t" ? 1 : -1); sortK = k; drawScan(); });
+$("scanFilter").addEventListener("click", (e) => { const b = e.target.closest(".chip"); if (!b) return; filt = b.dataset.f; document.querySelectorAll("#scanFilter .chip").forEach((x) => x.setAttribute("aria-pressed", x === b)); drawScan(); });
+
+/* ---------- macro ---------- */
+const MACRO_NOTES = {DFF: "Higher rates drain liquidity; cuts have tended to help crypto.", CPIAUCSL: "Hot inflation keeps the Fed tight. Cooling inflation opens the door to cuts.", CPILFESL: "What the Fed watches most closely.", T10Y2Y: "Below zero is an inverted curve; it un-inverting has often come before recessions.", DGS10: "The world's benchmark rate. Rising yields pressure risk assets.", M2SL: "Money supply growth. Expanding liquidity has lined up with crypto bull runs.", UNRATE: "A rising jobless rate pushes the Fed toward cuts, but signals slowdown.", DTWEXBGS: "A strong dollar usually weighs on Bitcoin; a falling dollar helps."};
+async function loadMacro() {
+  let j; try { j = await getJSON("data/macro.json?t=" + Math.floor(Date.now() / 36e5)); } catch (e) { $("macroNote").textContent = "Macro data is being prepared and will appear after the next daily update."; return; }
+  $("macroNote").textContent = `Liquidity and rates drive risk assets. Source: FRED, updated ${ymd(Date.parse(j.built))}.`;
+  const ids = Object.keys(MACRO_NOTES).filter((k) => j.series[k]);
+  $("macroGrid").innerHTML = ids.map((k) => { const s = j.series[k], v = s.v, last = v[v.length - 1], prev = v[Math.max(0, v.length - 13)]; const unit = k === "DTWEXBGS" ? "" : "%"; return `<div class="chartcard glass"><div class="lab">${esc(s.label)}</div><div class="big">${fmt(last, 2)}${unit}</div><div class="note">Latest ${esc(s.d[s.d.length - 1])} · <span class="${cls(last - prev)}">${last - prev >= 0 ? "+" : ""}${(last - prev).toFixed(2)}</span> vs a year ago</div><div class="chart" id="m-${k}" style="min-height:120px"></div><p class="note">${MACRO_NOTES[k]}</p></div>`; }).join("");
+  ids.forEach((k) => { const s = j.series[k]; const xs = s.d.map((d) => Date.parse(d) / 1000); mkChart("m-" + k, {height: 120, cursor: {show: false}, axes: [Object.assign({}, yearAxis, {size: 28}), Object.assign({}, AX, {size: 48})], series: [{}, {stroke: "#38BDF8", width: 1.6, fill: "rgba(56,189,248,.08)", points: {show: false}}]}, [xs, s.v]); });
+}
+
+/* ---------- tools ---------- */
+let dcaU;
+function runDca() {
+  const asset = $("dAsset").value, s = S[asset]; if (!s) return;
+  const amt = Math.max(0, +$("dAmt").value || 0), every = +$("dFreq").value, mode = $("dMode").value;
+  let start = Date.parse($("dStart").value); if (!isFinite(start)) start = Date.UTC(2022, 0, 1);
+  start = Math.max(start, s.t[0], mode === "risk" ? S.btc.t[RN] : 0);
+  const n = s.c.length - 1; let i = Math.round((start - s.t[0]) / DAY), inv = 0, units = 0, buys = 0;
+  const xs = [], vi = [], vv = [];
+  for (; i <= n; i += every) { let m = 1; if (mode === "risk") { const r = S.risk[Math.round((s.t[i] - S.btc.t[0]) / DAY)]; m = r == null ? 1 : r < .2 ? 3 : r < .4 ? 2 : r < .6 ? 1 : r < .8 ? .5 : 0; } const spend = amt * m; inv += spend; units += spend / s.c[i]; if (spend) buys++; xs.push(s.t[i] / 1000); vi.push(inv); vv.push(units * s.c[i]); }
+  const px = S.live[asset.toUpperCase() + "_USD"]?.last ?? s.c[n], val = units * px, lumpUnits = inv / s.c[Math.round((start - s.t[0]) / DAY)];
+  xs.push(Date.now() / 1000); vi.push(inv); vv.push(val);
+  $("dcaOut").innerHTML = [["Invested", usd(inv, 0)], ["Value now", usd(val, 0)], ["Return", `<span class="${cls(val - inv)}">${pct(inv ? (val / inv - 1) * 100 : 0)}</span>`], ["Average cost", usd(units ? inv / units : null)], ["Coins held", fmt(units, asset === "btc" ? 5 : 3)], ["Buys made", fmt(buys, 0)], ["Same total as one lump sum on day one", usd(lumpUnits * px, 0)]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
+  if (dcaU) { dcaU.setData([xs, vi, vv]); return; }
+  dcaU = mkChart("cDca", {height: 260, axes: [yearAxis, Object.assign({}, AX, {size: 64, values: (u, v) => v.map((x) => "$" + (x >= 1000 ? (x / 1000).toLocaleString() + "k" : x))})], series: [{}, {stroke: "#8F9AC4", width: 1.4, points: {show: false}}, {stroke: "#2EF2A6", width: 2, fill: "rgba(46,242,166,.08)", points: {show: false}}]}, [xs, vi, vv]);
+  tip(dcaU, "cDca", (k) => `${ymd(xs[k] * 1000)} · invested ${usd(vi[k], 0)} · value ${usd(vv[k], 0)}`);
+}
+function runPs() {
+  const acc = +$("pAcc").value, rp = +$("pRisk").value, e = +$("pEntry").value, st = +$("pStop").value, tp = +$("pTp").value;
+  if (!(acc > 0 && rp > 0 && e > 0 && st > 0 && e !== st)) { $("psOut").innerHTML = `<div><span>Enter an account size, risk %, entry and a stop that differs from entry.</span></div>`; return; }
+  const riskAmt = acc * rp / 100, per = Math.abs(e - st), units = riskAmt / per, size = units * e, long = st < e, rr = tp > 0 ? Math.abs(tp - e) / per : null;
+  $("psOut").innerHTML = [["Direction", long ? "Long" : "Short"], ["Max loss if stopped", usd(riskAmt, 2)], ["Position size", fmt(units) + " units"], ["Position value", usd(size, 2)], ["Stop distance", pct(per / e * 100, 2).replace("+", "")], ["Leverage needed", size > acc ? (size / acc).toFixed(1) + "×" : "None (fits in account)"], ["Reward to risk", rr ? rr.toFixed(2) + " R" : "–"], ["Profit at target", rr ? usd(riskAmt * rr, 2) : "–"]].map(([k, v]) => `<div><span>${k}</span><b>${v}</b></div>`).join("");
+}
+["dAsset", "dAmt", "dFreq", "dStart", "dMode"].forEach((id) => $(id).addEventListener("input", () => { try { runDca(); } catch (e) {} }));
+["pAcc", "pRisk", "pEntry", "pStop", "pTp"].forEach((id) => $(id).addEventListener("input", runPs));
+$("dcaForm").addEventListener("submit", (e) => e.preventDefault()); $("psForm").addEventListener("submit", (e) => e.preventDefault());
+try { const saved = JSON.parse(localStorage.getItem("twp-term-tools") || "{}"); Object.entries(saved).forEach(([k, v]) => { if ($(k)) $(k).value = v; }); } catch (e) {}
+window.addEventListener("pagehide", () => { try { const o = {}; ["dAsset", "dAmt", "dFreq", "dStart", "dMode", "pAcc", "pRisk", "pEntry", "pStop", "pTp"].forEach((k) => o[k] = $(k).value); localStorage.setItem("twp-term-tools", JSON.stringify(o)); } catch (e) {} });
+runPs();
+
+/* ---------- live ---------- */
+async function loadLive() {
+  try { const j = await getJSON(CDC + "get-tickers"); (j.result?.data || []).forEach((d) => { const last = parseFloat(d.a); if (isFinite(last)) S.live[String(d.i).toUpperCase()] = {last, change: isFinite(parseFloat(d.c)) ? parseFloat(d.c) : null}; }); lastLive = Date.now(); setLive(); } catch (e) { return; }
+  const b = S.live.BTC_USD; if (b) { $("btcPx").textContent = usd(b.last, 0); $("btcChg").innerHTML = `<span class="${cls(b.change)}">${pct(b.change * 100, 2)}</span> in 24h`; }
+  const e = S.live.ETH_USD; if (b && e) { $("ethbtc").textContent = (e.last / b.last).toFixed(5); }
+  scan.forEach((c) => { const t = S.live[c.pair]; if (t && c.ok) { c.px = t.last; if (t.change != null) c.d1 = t.change * 100; } }); if (scan.length) drawScan();
+}
+async function loadSentiment() {
+  try { const j = await getJSON("https://api.alternative.me/fng/?limit=31"); const d = j.data || []; const v = +d[0].value; S.fng = d;
+    $("fgNum").textContent = v; $("fgLab").textContent = d[0].value_classification; const c = v < 25 ? "#38BDF8" : v < 45 ? "#2EF2A6" : v < 56 ? "#FFC53D" : v < 75 ? "#FF8A3D" : "#FF5C7A"; $("fgNum").style.borderColor = c; $("fgNum").style.color = c;
+    $("fgPrev").textContent = `Yesterday ${d[1]?.value ?? "–"} · last week ${d[7]?.value ?? "–"} · last month ${d[30]?.value ?? "–"}`; } catch (e) { $("fgLab").textContent = "Unavailable"; }
+  try { const j = await getJSON("https://api.coingecko.com/api/v3/global"); $("dom").textContent = j.data.market_cap_percentage.btc.toFixed(1) + "%"; } catch (e) {}
+}
+
+/* ---------- routing ---------- */
+const VIEWS = ["overview", "cycles", "scanner", "macro", "tools"], done = {};
+function route() {
+  const v = VIEWS.includes(location.hash.slice(1)) ? location.hash.slice(1) : "overview";
+  VIEWS.forEach((k) => { $("v-" + k).hidden = k !== v; document.querySelector(`.tabs a[href="#${k}"]`).setAttribute("aria-current", k === v ? "page" : "false"); });
+  if (S.btc && !done[v]) { done[v] = true; try { ({cycles: drawCycles, macro: loadMacro, tools: runDca, scanner: () => {}, overview: () => {}})[v](); } catch (e) { console.error(e); } }
+  requestAnimationFrame(() => charts.forEach(([u, b]) => { if (b.clientWidth && Math.abs(u.width - b.clientWidth) > 2) u.setSize({width: b.clientWidth, height: u.height}); }));
+}
+window.addEventListener("hashchange", route);
+
+/* ---------- boot ---------- */
+async function boot() {
+  route(); loadLive(); loadSentiment();
+  try {
+    const h = await getJSON("data/history.json?t=" + Math.floor(Date.now() / 36e5));
+    S.btc = series(h.btc); S.eth = series(h.eth);
+    const [cb, ce] = await Promise.all([candles("BTC_USD").catch(() => []), candles("ETH_USD").catch(() => [])]);
+    merge(S.btc, cb); merge(S.eth, ce);
+    if (S.live.BTC_USD) S.btc.c[S.btc.c.length - 1] = S.live.BTC_USD.last;
+    S.risk = computeRisk(S.btc);
+    const e = S.eth.c[S.eth.c.length - 1], b = S.btc.c[S.btc.c.length - 1], e30 = S.eth.c[S.eth.c.length - 31] / S.btc.c[S.btc.c.length - 31];
+    if ($("ethbtc").textContent === "–") $("ethbtc").textContent = (e / b).toFixed(5);
+    $("ethbtcNote").innerHTML = `<span class="${cls(e / b - e30)}">${pct((e / b / e30 - 1) * 100)}</span> over 30 days`;
+    done.overview = true; drawOverview();
+    const v = location.hash.slice(1); if (v && v !== "overview") { done[v] = false; route(); }
+  } catch (err) { console.error(err); $("riskBand").textContent = "Couldn't load history"; $("riskNote").textContent = "Refresh the page to try again."; }
+  chartRO.observe(document.querySelector(".wrap"));
+  loadScanner();
+  setInterval(() => { if (!document.hidden) loadLive(); }, 30000);
+  setInterval(() => { if (!document.hidden) loadSentiment(); }, 600000);
+}
+boot();
+}
+</script>
+</body></html>
